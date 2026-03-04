@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DM Parks Waste Collection Report - February 2026</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0e6f5; color: #333; overflow: hidden; }
+        .presentation-container { width: 100vw; height: 100vh; position: relative; }
+        .slide { position: absolute; width: 100%; height: 100%; display: none; padding: 50px 70px; background: linear-gradient(135deg, #f3e5f5 0%, #f0e6f5 50%, #e8d5f0 100%); opacity: 0; transform: translateX(100px); transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+        .slide.active { display: flex; flex-direction: column; opacity: 1; transform: translateX(0); }
+        .slide.prev { transform: translateX(-100px); opacity: 0; }
+        .slide-header { margin-bottom: 35px; padding-bottom: 20px; border-bottom: 3px solid #410266; position: relative; }
+        .slide-header h1 { font-size: 32px; color: #410266; font-weight: 700; }
+        .slide-header p { font-size: 16px; color: #555; margin-top: 8px; }
+        .slide-content { flex: 1; display: flex; flex-direction: column; justify-content: center; position: relative; }
+        .main-title { font-size: 48px; font-weight: 700; margin-bottom: 20px; color: #410266; line-height: 1.2; }
+        .subtitle { font-size: 24px; color: #444; margin-bottom: 40px; font-weight: 400; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 25px; margin: 30px 0; }
+        .stat-card { background: rgba(255,255,255,0.7); padding: 25px; border-radius: 12px; text-align: center; border: 2px solid #d1c4e9; transition: all 0.3s; }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(65, 2, 102, 0.15); border-color: #410266; }
+        .stat-number { font-size: 44px; font-weight: 700; color: #410266; display: block; margin-bottom: 10px; }
+        .stat-label { font-size: 14px; color: #555; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+        .services-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; margin-top: 30px; }
+        .service-item { display: flex; flex-direction: column; align-items: center; text-align: center; background: rgba(255,255,255,0.7); padding: 30px; border-radius: 12px; border: 1px solid #d1c4e9; transition: all 0.3s; }
+        .service-item:hover { border-color: #410266; box-shadow: 0 5px 20px rgba(65, 2, 102, 0.15); }
+        .service-icon { width: 60px; height: 60px; background: #410266; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #fff; margin-bottom: 20px; }
+        .service-text h3 { font-size: 20px; margin-bottom: 12px; color: #410266; }
+        .service-text p { font-size: 15px; color: #444; line-height: 1.5; }
+        .dashboard-container { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 20px; }
+        .dashboard-card { background: rgba(255,255,255,0.7); border-radius: 16px; padding: 30px; border: 2px solid #d1c4e9; }
+        .dashboard-card h3 { color: #410266; font-size: 22px; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #410266; }
+        .metric-row { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #d1c4e9; }
+        .metric-row:last-child { border-bottom: none; }
+        .metric-label { font-size: 16px; color: #444; }
+        .metric-value { font-size: 20px; font-weight: 700; color: #410266; }
+        .progress-bar { width: 100%; height: 10px; background: #d1c4e9; border-radius: 5px; margin-top: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: #410266; border-radius: 5px; transition: width 1s ease-out; }
+        .chart-container { background: rgba(255,255,255,0.7); border-radius: 16px; padding: 30px; margin-top: 25px; border: 1px solid #d1c4e9; }
+        .nav-controls { position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 20px; z-index: 1000; background: rgba(255,255,255,0.95); padding: 15px 30px; border-radius: 50px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); border: 1px solid #d1c4e9; }
+        .nav-btn { background: #410266; color: #fff; border: none; padding: 12px 24px; border-radius: 25px; cursor: pointer; font-weight: 600; font-size: 16px; transition: all 0.3s; display: flex; align-items: center; gap: 8px; }
+        .nav-btn:hover { background: #2d0a4e; transform: scale(1.05); }
+        .nav-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .slide-counter { display: flex; align-items: center; color: #333; font-size: 16px; font-weight: 600; padding: 0 20px; }
+        .pdf-btn { position: fixed; top: 30px; right: 30px; background: #410266; color: #fff; border: none; padding: 12px 24px; border-radius: 25px; cursor: pointer; font-weight: 600; z-index: 1000; display: flex; align-items: center; gap: 8px; transition: all 0.3s; }
+        .pdf-btn:hover { background: #2d0a4e; transform: scale(1.05); }
+        .ppt-btn { position: fixed; top: 30px; right: 170px; background: #d84315; color: #fff; border: none; padding: 12px 24px; border-radius: 25px; cursor: pointer; font-weight: 600; z-index: 1000; display: flex; align-items: center; gap: 8px; transition: all 0.3s; }
+        .ppt-btn:hover { background: #bf360c; transform: scale(1.05); }
+        .fullscreen-btn { position: fixed; top: 30px; left: 30px; background: #410266; color: #fff; border: none; padding: 12px 24px; border-radius: 25px; cursor: pointer; font-weight: 600; z-index: 1000; display: flex; align-items: center; gap: 8px; transition: all 0.3s; }
+        .fullscreen-btn:hover { background: #2d0a4e; transform: scale(1.05); }
+        .two-column { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+        .highlight-box { background: rgba(255,255,255,0.8); border: 2px solid #410266; border-radius: 16px; padding: 35px; text-align: center; }
+        .highlight-number { font-size: 56px; font-weight: 700; color: #410266; display: block; margin-bottom: 10px; }
+        .highlight-text { font-size: 20px; font-weight: 600; color: #333; }
+        .feature-list { list-style: none; margin-top: 20px; }
+        .feature-list li { padding: 12px 0; padding-left: 35px; position: relative; font-size: 17px; color: #444; border-bottom: 1px solid #d1c4e9; }
+        .feature-list li:before { content: "✓"; position: absolute; left: 0; color: #410266; font-weight: bold; font-size: 22px; }
+        .cover-slide { justify-content: center; align-items: center; text-align: center; background: linear-gradient(135deg, #f3e5f5 0%, #e8d5f0 50%, #d1c4e9 100%); }
+        .cover-slide .main-title { font-size: 52px; margin-bottom: 25px; color: #410266; }
+        .partnership-badge { display: inline-flex; align-items: center; gap: 20px; background: rgba(255,255,255,0.8); padding: 25px 50px; border-radius: 50px; margin-top: 40px; border: 2px solid #410266; }
+        .partner-text { font-size: 22px; font-weight: 600; color: #410266; }
+        .thank-you-slide { justify-content: center; align-items: center; text-align: center; background: linear-gradient(135deg, #f3e5f5 0%, #e8d5f0 50%, #d1c4e9 100%); }
+        .contact-info { margin-top: 40px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 25px; max-width: 600px; margin-left: auto; margin-right: auto; }
+        .contact-card { background: rgba(255,255,255,0.7); padding: 25px; border-radius: 12px; border: 1px solid #d1c4e9; }
+        .contact-card h3 { color: #410266; margin-bottom: 12px; font-size: 18px; }
+        .contact-card p { font-size: 16px; color: #444; }
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 25px; background: rgba(255,255,255,0.8); border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .data-table th { background: #410266; color: #fff; padding: 16px; text-align: left; font-weight: 600; font-size: 15px; }
+        .data-table td { padding: 14px 16px; border-bottom: 1px solid #d1c4e9; font-size: 14px; color: #444; }
+        .data-table tr:hover { background: rgba(255,255,255,0.9); }
+        .data-table .total-row { background: rgba(65, 2, 102, 0.1); font-weight: 700; }
+        .data-table .total-row td { color: #410266; font-size: 16px; }
+        body.fullscreen .nav-controls, body.fullscreen .pdf-btn, body.fullscreen .ppt-btn, body.fullscreen .fullscreen-btn { display: none !important; }
+        body.fullscreen .slide { padding: 40px 60px; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-in { animation: fadeInUp 0.8s ease-out forwards; }
+        .delay-1 { animation-delay: 0.2s; }
+        .delay-2 { animation-delay: 0.4s; }
+        .delay-3 { animation-delay: 0.6s; }
+        .delay-4 { animation-delay: 0.8s; }
+        @media (max-width: 1024px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } .two-column { grid-template-columns: 1fr; } .main-title { font-size: 36px; } .slide { padding: 30px; } .services-list { grid-template-columns: 1fr; } .dashboard-container { grid-template-columns: 1fr; } }
+
+        .loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(65, 2, 102, 0.9); z-index: 9999; display: none; justify-content: center; align-items: center; flex-direction: column; }
+        .loading-overlay.active { display: flex; }
+        .loading-spinner { width: 60px; height: 60px; border: 5px solid #fff; border-top: 5px solid transparent; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .loading-text { color: #fff; margin-top: 20px; font-size: 20px; font-weight: 600; }
+
+        /* Dashboard specific styles */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; margin-bottom: 30px; }
+        .dashboard-stat { background: linear-gradient(135deg, #410266 0%, #6a1b9a 100%); color: white; padding: 30px; border-radius: 16px; text-align: center; box-shadow: 0 10px 30px rgba(65, 2, 102, 0.3); }
+        .dashboard-stat .number { font-size: 42px; font-weight: 700; margin-bottom: 8px; }
+        .dashboard-stat .label { font-size: 14px; opacity: 0.9; text-transform: uppercase; letter-spacing: 1px; }
+        .chart-wrapper { background: rgba(255,255,255,0.8); border-radius: 16px; padding: 25px; border: 1px solid #d1c4e9; height: 300px; position: relative; }
+        .fleet-card { background: rgba(255,255,255,0.8); border-radius: 12px; padding: 20px; border: 1px solid #d1c4e9; margin-bottom: 15px; }
+        .fleet-card h4 { color: #410266; font-size: 18px; margin-bottom: 10px; }
+        .fleet-card p { font-size: 14px; color: #555; line-height: 1.6; }
+    </style>
+<base target="_blank">
+<base target="_blank">
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Generating file... Please wait</div>
+    </div>
+
+    <button class="fullscreen-btn" onclick="toggleFullscreen()"><span>⛶</span> Full Screen</button>
+    <button class="ppt-btn" onclick="downloadPPT()"><span>📊</span> Download PPT</button>
+    <button class="pdf-btn" onclick="generatePDF()"><span>📄</span> Download PDF</button>
+
+    <div class="presentation-container" id="presentation">
+        <!-- SLIDE 1: Cover -->
+        <div class="slide active cover-slide" data-slide="1">
+            <div style="position: absolute; top: 30px; right: 30px; z-index: 100;">
+                <img src="AL GHURAI.jpg" alt="Al Ghurair Logo" style="height: 70px; width: auto; background: white; padding: 8px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            </div>
+            <div class="slide-content">
+                <h1 class="main-title">DM Parks Waste Collection<br>Report</h1>
+                <p class="subtitle">February 2026 Collection Performance & Service Delivery</p>
+                <div class="partnership-badge">
+                    <span style="font-size: 24px;">🤝</span>
+                    <span class="partner-text">GreenTrack Environment Services × Dubai Municipality</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 2: Executive Summary (REMOVED Value Added Services text) -->
+        <div class="slide" data-slide="2">
+            <div style="position: absolute; top: 30px; right: 30px; z-index: 100;">
+                <img src="AL GHURAI.jpg" alt="Al Ghurair Logo" style="height: 60px; width: auto; background: white; padding: 6px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            </div>
+            <div class="slide-header">
+                <h1>Executive Summary</h1>
+                <p>February 2026 Performance Highlights | DM Parks Collection Services</p>
+            </div>
+            <div class="slide-content">
+                <div class="stats-grid">
+                    <div class="stat-card animate-in"><span class="stat-number">463</span><span class="stat-label">Total Tons Collected</span></div>
+                    <div class="stat-card animate-in delay-1"><span class="stat-number">5</span><span class="stat-label">Parks Served</span></div>
+                    <div class="stat-card animate-in delay-2"><span class="stat-number">24/7</span><span class="stat-label">Operations Coverage</span></div>
+                    <div class="stat-card animate-in delay-3"><span class="stat-number">100%</span><span class="stat-label">Compliance Rate</span></div>
+                </div>
+                <div class="highlight-box animate-in delay-4" style="margin-top: 35px;">
+                    <p style="font-size: 20px; line-height: 1.6; color: #333;">
+                        Comprehensive waste management services delivering exceptional results across all Dubai Municipality Parks with dedicated fleet and professional operations team.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: Operational Highlights (CHANGED from Collection Operations) -->
+        <div class="slide" data-slide="3">
+            <div style="position: absolute; top: 30px; right: 30px; z-index: 100;">
+                <img src="AL GHURAI.jpg" alt="Al Ghurair Logo" style="height: 60px; width: auto; background: white; padding: 6px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            </div>
+            <div class="slide-header">
+                <h1>Operational Highlights</h1>
+                <p>Night Shift Operations + Day Shift</p>
+            </div>
+            <div class="slide-content">
+                <div class="two-column">
+                    <div>
+                        <h2 style="font-size: 30px; color: #410266; margin-bottom: 25px;">🌙 Night Operations (Primary)</h2>
+                        <ul class="feature-list">
+                            <li>Daily night shift collections across all parks</li>
+                            <li>Compactor & Mini Compactor fleet deployment</li>
+                            <li>General waste collection from all bin types</li>
+                            <li>1.1 CBM, 5 CBM, and 10 CBM bin servicing</li>
+                            <li>Scheduled routes: Al Mamzar, Creek, Mushrif, Al Safa, Zabeel</li>
+                            <li>Complete tracking and manifesting</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h2 style="font-size: 30px; color: #410266; margin-bottom: 25px;">☀️ Day Shift Support</h2>
+                        <ul class="feature-list">
+                            <li>Emergency overflow collection response</li>
+                            <li>Special event waste management</li>
+                            <li>Weekend coverage when required</li>
+                            <li>Rapid response for garbage overfull situations</li>
+                            <li>Value-added service at no additional cost</li>
+                            <li>Flexible scheduling based on park needs</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 4: Park-wise Data (ATTACHED TABLE) -->
+        <div class="slide" data-slide="4">
+            <div style="position: absolute; top: 30px; right: 30px; z-index: 100;">
+                <img src="AL GHURAI.jpg" alt="Al Ghurair Logo" style="height: 60px; width: auto; background: white; padding: 6px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            </div>
+            <div class="slide-header">
+                <h1>Park-wise Collection Data</h1>
+                <p>February 2026 Collection Tonnage by Location | Total: 463 Tons</p>
+            </div>
+            <div class="slide-content">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Park Name</th><th>Bin Types</th><th>Collection Frequency</th><th>Total Weight (KGs)</th><th>Tons</th><th>Percentage</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Mushrif Park</strong></td><td>1.1 CBM</td><td>Daily Night + Day</td><td>152,790</td><td>153</td><td>33%</td></tr>
+                        <tr><td><strong>Al Mamzar Park</strong></td><td>1.1 CBM+5 CBM</td><td>Daily Night + Day</td><td>114,312</td><td>114</td><td>25%</td></tr>
+                        <tr><td><strong>Creek Park</strong></td><td>1.1 CBM+5 CBM</td><td>Daily Night</td><td>98,221</td><td>99</td><td>21%</td></tr>
+                        <tr><td><strong>Al Safa Park</strong></td><td>1.1 CBM + 10 CBM</td><td>Daily Night + Day</td><td>35,362</td><td>35</td><td>8%</td></tr>
+                        <tr><td><strong>Zabeel Park</strong></td><td>1.1 CBM + 10 CBM</td><td>Daily Night</td><td>62,315</td><td>62</td><td>13%</td></tr>
+                        <tr class="total-row"><td colspan="3"><strong>TOTAL COLLECTION (All DM Parks)</strong></td><td><strong>463,000</strong></td><td><strong>463</strong></td><td><strong>100%</strong></td></tr>
+                    </tbody>
+                </table>
+                <p style="margin-top: 20px; color: #555; font-size: 14px;"><strong>Note:</strong> All weights are approximate and rounded for reporting. Total collection represents complete waste management services across all DM Parks.</p>
+            </div>
+        </div>
+
+        <!-- SLIDE 5: Performance Dashboard (SEPARATE PAGE) -->
+        <div class="slide" data-slide="5">
+            <div style="position: absolute; top: 30px; right: 30px; z-index: 100;">
+                <img src="AL GHURAI.jpg" alt="Al Ghurair Logo" style="height: 60px; width: auto; background: white; padding: 6px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            </div>
+            <div class="slide-header">
+                <h1>Performance Dashboard</h1>
+                <p>Real-time Metrics & Analytics Overview</p>
+            </div>
+            <div class="slide-content">
+                <div class="dashboard-grid">
+                    <div class="dashboard-stat animate-in">
+                        <div class="number">463</div>
+                        <div class="label">Total Tons</div>
+                    </div>
+                    <div class="dashboard-stat animate-in delay-1">
+                        <div class="number">5</div>
+                        <div class="label">Active Parks</div>
+                    </div>
+                    <div class="dashboard-stat animate-in delay-2">
+                        <div class="number">99.2%</div>
+                        <div class="label">Uptime</div>
+                    </div>
+                </div>
+                <div class="dashboard-container">
+                    <div class="chart-wrapper animate-in delay-3">
+                        <h4 style="color: #410266; margin-bottom: 15px; text-align: center;">Collection by Park (Tons)</h4>
+                        <canvas id="parkChart"></canvas>
+                    </div>
+                    <div class="chart-wrapper animate-in delay-4">
+                        <h4 style="color: #410266; margin-bottom: 15px; text-align: center;">Monthly Trend</h4>
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 6: Value Added Services (SEPARATE PAGE) -->
+        <div class="slide" data-slide="6">
+            <div style="position: absolute; top: 30px; right: 30px; z-index: 100;">
+                <img src="AL GHURAI.jpg" alt="Al Ghurair Logo" style="height: 60px; width: auto; background: white; padding: 6px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            </div>
+            <div class="slide-header">
+                <h1>Value Added Services Planning</h1>
+                <p>Strategic Service Enhancement & Future InitiativesEnhanced Service Portfolio & Digital Solutions
+            </div>
+            <div class="slide-content">
+                <div class="services-list" style="grid-template-columns: repeat(2, 1fr);">
+                    <div class="service-item animate-in">
+                        <div class="service-icon">♻️</div>
+                        <div class="service-text">
+                            <h3>Reverse Vending Machines (RVM)</h3>
+                            <p>Deployed across all DM Parks for plastic bottle recycling and public engagement</p>
+                        </div>
+                    </div>
+                    <div class="service-item animate-in delay-1">
+                        <div class="service-icon">🗑️</div>
+                        <div class="service-text">
+                            <h3>Customized Bin Solutions</h3>
+                            <p>Tailored bins (1.1 CBM, 5 CBM, 10 CBM) for specific park requirements</p>
+                        </div>
+                    </div>
+                    <div class="service-item animate-in delay-2">
+                        <div class="service-icon">📊</div>
+                        <div class="service-text">
+                            <h3>Digital Reporting & Analytics</h3>
+                            <p>Real-time data, automated monthly reports</p>
+                        </div>
+                    </div>
+                    <div class="service-item animate-in delay-3">
+                        <div class="service-icon">☀️</div>
+                        <div class="service-text">
+                            <h3>Day Shift Overflow Support</h3>
+                            <p>Emergency response for overfull bins and special events</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 7: Fleet & Resources (Mini Compactors text changed) -->
+        <div class="slide" data-slide="7">
+            <div style="position: absolute; top: 30px; right: 30px; z-index: 100;">
+                <img src="AL GHURAI.jpg" alt="Al Ghurair Logo" style="height: 60px; width: auto; background: white; padding: 6px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            </div>
+            <div class="slide-header">
+                <h1>Fleet & Operational Resources</h1>
+                <p>Dedicated Equipment for DM Parks Collection Services</p>
+            </div>
+            <div class="slide-content">
+                <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 30px;">
+                    <div class="stat-card animate-in">
+                        <div style="font-size: 36px; margin-bottom: 12px;">🚛</div>
+                        <span style="font-size: 22px; font-weight: 700; color: #333; display: block; margin-bottom: 8px;">Compactors</span>
+                        <span style="color: #555; font-size: 14px;"><strong>Vehicle Reg:</strong> W 33741<br>O 81089<br>Heavy duty collection<br>5 CBM & 10 CBM bins</span>
+                    </div>
+                    <div class="stat-card animate-in delay-1">
+                        <div style="font-size: 36px; margin-bottom: 12px;">🚐</div>
+                        <span style="font-size: 22px; font-weight: 700; color: #333; display: block; margin-bottom: 8px;">Mini Compactors</span>
+                        <span style="color: #555; font-size: 14px;"><strong>Vehicle Reg:</strong> EE 51750<br>Narrow area access<br>1.1 CBM specialists</span>
+                    </div>
+                    <div class="stat-card animate-in delay-2">
+                        <div style="font-size: 36px; margin-bottom: 12px;">🚚</div>
+                        <span style="font-size: 22px; font-weight: 700; color: #333; display: block; margin-bottom: 8px;">Skip Loaders</span>
+                        <span style="color: #555; font-size: 14px;"><strong>Vehicle Reg:</strong> I 63951<br>Large bin handling<br>10 CBM capacity</span>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3 style="text-align: center; margin-bottom: 25px; color: #410266; font-size: 22px;">Vehicle Deployment Strategy by Park</h3>
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                        <div style="background: rgba(255,255,255,0.8); padding: 22px; border-radius: 12px; border: 1px solid #d1c4e9;">
+                            <h4 style="color: #410266; margin-bottom: 12px; font-size: 18px;">🌳 Mushrif Park</h4>
+                            <p style="color: #444; line-height: 1.5; font-size: 14px;"><strong>Vehicle Reg:</strong> EE 51750 (Mini Compactor)<br><strong>Coverage:</strong> Daily Night + Day Shift<br>Day shift support for bin overflow and operational urgency<br>1.1 CBM bin specialists</p>
+                        </div>
+                        <div style="background: rgba(255,255,255,0.8); padding: 22px; border-radius: 12px; border: 1px solid #d1c4e9;">
+                            <h4 style="color: #410266; margin-bottom: 12px; font-size: 18px;">🏖️ Al Mamzar Park</h4>
+                            <p style="color: #444; line-height: 1.5; font-size: 14px;"><strong>Vehicle Reg:</strong> O 81089 (Compactor)<br><strong>Coverage:</strong> Daily Night + Day Support<br>Additional day support for events and overflow<br>Dual: 1.1 & 5 CBM</p>
+                        </div>
+                        <div style="background: rgba(255,255,255,0.8); padding: 22px; border-radius: 12px; border: 1px solid #d1c4e9;">
+                            <h4 style="color: #410266; margin-bottom: 12px; font-size: 18px;">🌿 Creek Park</h4>
+                            <p style="color: #444; line-height: 1.5; font-size: 14px;"><strong>Vehicle Reg:</strong> W 33741 (Compactor)<br><strong>Coverage:</strong> Daily Night<br>Dual bin size operation<br>High-frequency servicing</p>
+                        </div>
+                        <div style="background: rgba(255,255,255,0.8); padding: 22px; border-radius: 12px; border: 1px solid #d1c4e9;">
+                            <h4 style="color: #410266; margin-bottom: 12px; font-size: 18px;">🌲 Al Safa & Zabeel Park</h4>
+                            <p style="color: #444; line-height: 1.5; font-size: 14px;"><strong>Vehicle Reg:</strong> EE 51750 & I 63951<br><strong>Coverage:</strong> Daily Night + Day (Al Safa)<br>1.1 CBM & 10 CBM handling<br>Premium area coverage</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 8: Thank You -->
+        <div class="slide thank-you-slide" data-slide="8">
+            <div style="position: absolute; top: 30px; right: 30px; z-index: 100;">
+                <img src="AL GHURAI.jpg" alt="Al Ghurair Logo" style="height: 70px; width: auto; background: white; padding: 8px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            </div>
+            <div class="slide-content">
+                <h1 style="font-size: 60px; color: #410266; margin-bottom: 20px;">Thank You</h1>
+                <p style="font-size: 26px; color: #444; margin-bottom: 15px;">GreenTrack Environment Services</p>
+                <p style="font-size: 20px; color: #555;">Your Trusted Waste Management Partner for DM Parks</p>
+                <div style="margin-top: 40px; padding: 25px; background: rgba(255,255,255,0.8); border-radius: 16px; display: inline-block; border: 2px solid #410266;">
+                    <h3 style="color: #410266; margin-bottom: 20px;">Report Summary</h3>
+                    <p style="font-size: 17px; color: #444; line-height: 2;">
+                        <strong>Total Collection:</strong> 463 Tons<br>
+                        <strong>Parks Served:</strong> 5 Locations<br>
+                        <strong>Service Period:</strong> February 2026<br>
+                        <strong>Operations:</strong> 24/7 Night + Day Support
+                    </p>
+                </div>
+                <div class="contact-info" style="margin-top: 40px;">
+                    <div class="contact-card"><h3>📧 Email</h3><p>greentrack.environment@al-ghurair.com</p></div>
+                    <div class="contact-card"><h3>📞 Phone</h3><p>406052595</p></div>
+                </div>
+                <div style="margin-top: 40px; display: flex; gap: 20px; justify-content: center;">
+                    <button onclick="generatePDF()" style="background: #410266; color: #fff; border: none; padding: 15px 40px; border-radius: 30px; font-size: 18px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 10px;"><span>📄</span> Download PDF</button>
+                    <button onclick="downloadPPT()" style="background: #d84315; color: #fff; border: none; padding: 15px 40px; border-radius: 30px; font-size: 18px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 10px;"><span>📊</span> Download PPT</button>
+                </div>
+                <p style="margin-top: 30px; color: #666; font-size: 14px;">Submitted to Dubai Municipality Parks Department</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-controls">
+        <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)"><span>◀</span> Previous</button>
+        <div class="slide-counter"><span id="currentSlide">1</span> / <span id="totalSlides">8</span></div>
+        <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">Next <span>▶</span></button>
+    </div>
+
+    <script>
+        // Initialize Charts
+        function initCharts() {
+            // Park Collection Chart
+            const parkCtx = document.getElementById('parkChart');
+            if (parkCtx) {
+                new Chart(parkCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Mushrif (153t)', 'Al Mamzar (114t)', 'Creek (99t)', 'Zabeel (62t)', 'Al Safa (35t)'],
+                        datasets: [{
+                            data: [153, 114, 99, 62, 35],
+                            backgroundColor: ['#410266', '#6a1b9a', '#8e24aa', '#ab47bc', '#ce93d8'],
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { font: { size: 11 }, color: '#410266' }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Trend Chart
+            const trendCtx = document.getElementById('trendChart');
+            if (trendCtx) {
+                new Chart(trendCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                        datasets: [{
+                            label: 'Collection (Tons)',
+                            data: [115, 118, 112, 118],
+                            borderColor: '#410266',
+                            backgroundColor: 'rgba(65, 2, 102, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: '#e0e0e0' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+        }
+
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        document.getElementById('totalSlides').textContent = totalSlides;
+
+        function showSlide(index) {
+            slides.forEach((slide, i) => {
+                slide.classList.remove('active', 'prev');
+                if (i === index) slide.classList.add('active');
+                else if (i < index) slide.classList.add('prev');
+            });
+            document.getElementById('currentSlide').textContent = index + 1;
+            document.getElementById('prevBtn').disabled = index === 0;
+            document.getElementById('nextBtn').disabled = index === totalSlides - 1;
+            
+            // Initialize charts when dashboard slide is shown
+            if (index === 4) {
+                setTimeout(initCharts, 300);
+            }
+        }
+
+        function changeSlide(direction) {
+            const newIndex = currentSlide + direction;
+            if (newIndex >= 0 && newIndex < totalSlides) {
+                currentSlide = newIndex;
+                showSlide(currentSlide);
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') changeSlide(1);
+            else if (e.key === 'ArrowLeft') changeSlide(-1);
+            else if (e.key === 'Escape') exitFullscreen();
+            else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+        });
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) enterFullscreen();
+            else exitFullscreen();
+        }
+
+        function enterFullscreen() {
+            const elem = document.documentElement;
+            if (elem.requestFullscreen) elem.requestFullscreen();
+            else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
+            else if (elem.msRequestFullscreen) elem.msRequestFullscreen();
+            document.body.classList.add('fullscreen');
+        }
+
+        function exitFullscreen() {
+            if (document.exitFullscreen) document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            else if (document.msExitFullscreen) document.msExitFullscreen();
+            document.body.classList.remove('fullscreen');
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement) document.body.classList.remove('fullscreen');
+        });
+
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('active');
+        }
+
+        // PDF Generation - All 8 pages A4 Landscape
+        async function generatePDF() {
+            if (typeof html2pdf === 'undefined') {
+                alert('PDF library not loaded. Please refresh the page and try again.');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const element = document.getElementById('presentation');
+                const opt = {
+                    margin: 0,
+                    filename: 'DM_Parks_Waste_Collection_Report_463Tons.pdf',
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { 
+                        scale: 2, 
+                        useCORS: true,
+                        logging: false,
+                        backgroundColor: '#f0e6f5',
+                        windowWidth: 1920,
+                        windowHeight: 1080
+                    },
+                    jsPDF: { 
+                        unit: 'mm', 
+                        format: 'a4', 
+                        orientation: 'landscape'
+                    },
+                    pagebreak: { mode: ['css', 'legacy'] }
+                };
+
+                await html2pdf().set(opt).from(element).save();
+                hideLoading();
+            } catch (error) {
+                console.error('PDF Error:', error);
+                hideLoading();
+                alert('Error generating PDF: ' + error.message);
+            }
+        }
+
+        // PPT Generation - All 8 slides
+        function downloadPPT() {
+            if (typeof PptxGenJS === 'undefined') {
+                alert('PPT library not loaded. Please refresh the page and try again.');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const pptx = new PptxGenJS();
+                pptx.layout = 'LAYOUT_16x9';
+                pptx.author = 'GreenTrack';
+                pptx.company = 'GreenTrack';
+                pptx.subject = 'DM Parks Report';
+                pptx.title = 'DM Parks Waste Collection Report';
+
+                // Slide 1: Cover
+                const slide1 = pptx.addSlide();
+                slide1.background = { color: 'F3E5F5' };
+                slide1.addText('DM Parks Waste Collection Report', { x: 1, y: 1.5, w: 8, h: 1, fontSize: 36, bold: true, color: '410266', align: 'center' });
+                slide1.addText('February 2026 Collection Performance & Service Delivery', { x: 1, y: 2.5, w: 8, h: 0.5, fontSize: 20, color: '444444', align: 'center' });
+                slide1.addText('GreenTrack Environment Services × Dubai Municipality', { x: 1, y: 4, w: 8, h: 0.5, fontSize: 18, color: '410266', align: 'center', bold: true });
+
+                // Slide 2: Executive Summary (No Value Added Services text)
+                const slide2 = pptx.addSlide();
+                slide2.background = { color: 'F0E6F5' };
+                slide2.addText('Executive Summary', { x: 0.5, y: 0.5, w: 9, h: 0.5, fontSize: 28, bold: true, color: '410266' });
+                slide2.addShape(pptx.ShapeType.rect, { x: 0.5, y: 1.8, w: 2, h: 1.2, fill: 'FFFFFF', line: { color: 'D1C4E9', width: 2 } });
+                slide2.addText('463', { x: 0.5, y: 2, w: 2, h: 0.5, fontSize: 36, bold: true, color: '410266', align: 'center' });
+                slide2.addText('Total Tons', { x: 0.5, y: 2.5, w: 2, h: 0.3, fontSize: 12, color: '666666', align: 'center' });
+                slide2.addShape(pptx.ShapeType.rect, { x: 2.8, y: 1.8, w: 2, h: 1.2, fill: 'FFFFFF', line: { color: 'D1C4E9', width: 2 } });
+                slide2.addText('5', { x: 2.8, y: 2, w: 2, h: 0.5, fontSize: 36, bold: true, color: '410266', align: 'center' });
+                slide2.addText('Parks', { x: 2.8, y: 2.5, w: 2, h: 0.3, fontSize: 12, color: '666666', align: 'center' });
+                slide2.addShape(pptx.ShapeType.rect, { x: 5.1, y: 1.8, w: 2, h: 1.2, fill: 'FFFFFF', line: { color: 'D1C4E9', width: 2 } });
+                slide2.addText('24/7', { x: 5.1, y: 2, w: 2, h: 0.5, fontSize: 36, bold: true, color: '410266', align: 'center' });
+                slide2.addText('Coverage', { x: 5.1, y: 2.5, w: 2, h: 0.3, fontSize: 12, color: '666666', align: 'center' });
+                slide2.addShape(pptx.ShapeType.rect, { x: 7.4, y: 1.8, w: 2, h: 1.2, fill: 'FFFFFF', line: { color: 'D1C4E9', width: 2 } });
+                slide2.addText('100%', { x: 7.4, y: 2, w: 2, h: 0.5, fontSize: 36, bold: true, color: '410266', align: 'center' });
+                slide2.addText('Compliance', { x: 7.4, y: 2.5, w: 2, h: 0.3, fontSize: 12, color: '666666', align: 'center' });
+                slide2.addText('Comprehensive waste management services delivering exceptional results across all Dubai Municipality Parks with dedicated fleet and professional operations team.', { x: 0.5, y: 3.8, w: 9, h: 1, fontSize: 16, color: '333333', align: 'center' });
+
+                // Slide 3: Operational Highlights
+                const slide3 = pptx.addSlide();
+                slide3.background = { color: 'F0E6F5' };
+                slide3.addText('Operational Highlights', { x: 0.5, y: 0.5, w: 9, h: 0.5, fontSize: 28, bold: true, color: '410266' });
+                slide3.addText('Night Shift Operations + Day Shift', { x: 0.5, y: 1, w: 9, h: 0.3, fontSize: 14, color: '666666' });
+                slide3.addText('🌙 Night Operations (Primary)', { x: 0.5, y: 1.8, w: 4, h: 0.4, fontSize: 20, bold: true, color: '410266' });
+                slide3.addText('• Daily night shift collections across all parks\n• Compactor & Mini Compactor fleet deployment\n• General waste collection from all bin types\n• 1.1 CBM, 5 CBM, and 10 CBM bin servicing\n• Scheduled routes: Al Mamzar, Creek, Mushrif, Al Safa, Zabeel\n• Complete tracking and manifesting', { x: 0.5, y: 2.3, w: 4, h: 2.5, fontSize: 14, color: '444444' });
+                slide3.addText('☀️ Day Shift Support', { x: 5, y: 1.8, w: 4, h: 0.4, fontSize: 20, bold: true, color: '410266' });
+                slide3.addText('• Emergency overflow collection response\n• Special event waste management\n• Weekend coverage when required\n• Rapid response for garbage overfull situations\n• Value-added service at no additional cost\n• Flexible scheduling based on park needs', { x: 5, y: 2.3, w: 4, h: 2.5, fontSize: 14, color: '444444' });
+
+                // Slide 4: Park-wise Data
+                const slide4 = pptx.addSlide();
+                slide4.background = { color: 'F0E6F5' };
+                slide4.addText('Park-wise Collection Data', { x: 0.5, y: 0.5, w: 9, h: 0.5, fontSize: 28, bold: true, color: '410266' });
+                slide4.addText('Total: 463 Tons', { x: 0.5, y: 1, w: 9, h: 0.3, fontSize: 14, color: '666666' });
+                const tableData = [
+                    ['Park Name', 'Bin Types', 'Collection Frequency', 'Total Weight (KGs)', 'Tons', 'Percentage'],
+                    ['Mushrif Park', '1.1 CBM', 'Daily Night + Day', '152,790', '153', '33%'],
+                    ['Al Mamzar Park', '1.1 CBM+5 CBM', 'Daily Night + Day', '114,312', '114', '25%'],
+                    ['Creek Park', '1.1 CBM+5 CBM', 'Daily Night', '98,221', '99', '21%'],
+                    ['Al Safa Park', '1.1 CBM + 10 CBM', 'Daily Night + Day', '35,362', '35', '8%'],
+                    ['Zabeel Park', '1.1 CBM + 10 CBM', 'Daily Night', '62,315', '62', '13%'],
+                    ['TOTAL (All DM Parks)', '', '', '463,000', '463', '100%']
+                ];
+                slide4.addTable(tableData, { x: 0.3, y: 1.5, w: 9.4, h: 3.5, fontSize: 11, border: { pt: 1, color: 'D1C4E9' }, colW: [2.2, 1.8, 2, 1.5, 1, 1] });
+                slide4.addText('Note: All weights are approximate and rounded for reporting. Total collection represents complete waste management services across all DM Parks.', { x: 0.5, y: 5.2, w: 9, h: 0.5, fontSize: 11, color: '666666' });
+
+                // Slide 5: Performance Dashboard
+                const slide5 = pptx.addSlide();
+                slide5.background = { color: 'F0E6F5' };
+                slide5.addText('Performance Dashboard', { x: 0.5, y: 0.5, w: 9, h: 0.5, fontSize: 28, bold: true, color: '410266' });
+                slide5.addText('Real-time Metrics & Analytics Overview', { x: 0.5, y: 1, w: 9, h: 0.3, fontSize: 14, color: '666666' });
+                slide5.addShape(pptx.ShapeType.rect, { x: 0.5, y: 1.8, w: 2.8, h: 1.2, fill: '410266' });
+                slide5.addText('463', { x: 0.5, y: 2, w: 2.8, h: 0.5, fontSize: 36, bold: true, color: 'FFFFFF', align: 'center' });
+                slide5.addText('Total Tons', { x: 0.5, y: 2.5, w: 2.8, h: 0.3, fontSize: 12, color: 'FFFFFF', align: 'center' });
+                slide5.addShape(pptx.ShapeType.rect, { x: 3.6, y: 1.8, w: 2.8, h: 1.2, fill: '6A1B9A' });
+                slide5.addText('5', { x: 3.6, y: 2, w: 2.8, h: 0.5, fontSize: 36, bold: true, color: 'FFFFFF', align: 'center' });
+                slide5.addText('Active Parks', { x: 3.6, y: 2.5, w: 2.8, h: 0.3, fontSize: 12, color: 'FFFFFF', align: 'center' });
+                slide5.addShape(pptx.ShapeType.rect, { x: 6.7, y: 1.8, w: 2.8, h: 1.2, fill: '8E24AA' });
+                slide5.addText('99.2%', { x: 6.7, y: 2, w: 2.8, h: 0.5, fontSize: 36, bold: true, color: 'FFFFFF', align: 'center' });
+                slide5.addText('Uptime', { x: 6.7, y: 2.5, w: 2.8, h: 0.3, fontSize: 12, color: 'FFFFFF', align: 'center' });
+                slide5.addText('Collection by Park: Mushrif 153t (33%), Al Mamzar 114t (25%), Creek 99t (21%), Zabeel 62t (13%), Al Safa 35t (8%)', { x: 0.5, y: 3.5, w: 9, h: 0.5, fontSize: 14, color: '333333' });
+
+                // Slide 6: Value Added Services
+                const slide6 = pptx.addSlide();
+                slide6.background = { color: 'F0E6F5' };
+                slide6.addText('Value Added Services Planning', { x: 0.5, y: 0.5, w: 9, h: 0.5, fontSize: 28, bold: true, color: '410266' });
+                slide6.addText('Enhanced Service Portfolio & Digital Solutions', { x: 0.5, y: 1, w: 9, h: 0.3, fontSize: 14, color: '666666' });
+                slide6.addShape(pptx.ShapeType.rect, { x: 0.5, y: 1.8, w: 4, h: 1.5, fill: 'FFFFFF', line: { color: 'D1C4E9', width: 2 } });
+                slide6.addText('♻️ RVM - Reverse Vending Machines', { x: 0.7, y: 2, w: 3.6, h: 0.5, fontSize: 16, bold: true, color: '410266' });
+                slide6.addText('Deployed across all DM Parks for plastic bottle recycling and public engagement', { x: 0.7, y: 2.5, w: 3.6, h: 0.6, fontSize: 12, color: '555555' });
+                slide6.addShape(pptx.ShapeType.rect, { x: 5, y: 1.8, w: 4, h: 1.5, fill: 'FFFFFF', line: { color: 'D1C4E9', width: 2 } });
+                slide6.addText('🗑️ Customized Bin Solutions', { x: 5.2, y: 2, w: 3.6, h: 0.5, fontSize: 16, bold: true, color: '410266' });
+                slide6.addText('Tailored bins: 1.1 CBM, 5 CBM, 10 CBM for specific park requirements', { x: 5.2, y: 2.5, w: 3.6, h: 0.6, fontSize: 12, color: '555555' });
+                slide6.addShape(pptx.ShapeType.rect, { x: 0.5, y: 3.6, w: 4, h: 1.5, fill: 'FFFFFF', line: { color: 'D1C4E9', width: 2 } });
+                slide6.addText('📊 Digital Reporting & Analytics', { x: 0.7, y: 3.8, w: 3.6, h: 0.5, fontSize: 16, bold: true, color: '410266' });
+                slide6.addText('Real-time data, automated monthly reports', { x: 0.7, y: 4.3, w: 3.6, h: 0.6, fontSize: 12, color: '555555' });
+                slide6.addShape(pptx.ShapeType.rect, { x: 5, y: 3.6, w: 4, h: 1.5, fill: 'FFFFFF', line: { color: 'D1C4E9', width: 2 } });
+                slide6.addText('☀️ Day Shift Overflow Support', { x: 5.2, y: 3.8, w: 3.6, h: 0.5, fontSize: 16, bold: true, color: '410266' });
+                slide6.addText('Emergency response for overfull bins and special events', { x: 5.2, y: 4.3, w: 3.6, h: 0.6, fontSize: 12, color: '555555' });
+
+                // Slide 7: Fleet & Resources (Updated Mini Compactors text)
+                const slide7 = pptx.addSlide();
+                slide7.background = { color: 'F0E6F5' };
+                slide7.addText('Fleet & Operational Resources', { x: 0.5, y: 0.5, w: 9, h: 0.5, fontSize: 28, bold: true, color: '410266' });
+                slide7.addText('Dedicated Equipment for DM Parks Collection Services', { x: 0.5, y: 1, w: 9, h: 0.3, fontSize: 14, color: '666666' });
+                slide7.addShape(pptx.ShapeType.rect, { x: 0.5, y: 1.8, w: 2.8, h: 1.5, fill: 'FFFFFF', line: { color: 'D1C4E9', width: 2 } });
+                slide7.addText('🚛 Compactors', { x: 0.7, y: 2, w: 2.4, h: 0.4, fontSize: 18, bold: true, color: '410266' });
+                slide7.addText('Vehicle Reg: W 33741, O 81089\nHeavy duty collection\n5 CBM & 10 CBM bins', { x: 0.7, y: 2.4, w: 2.4, h: 0.8, fontSize: 11, color: '555555' });
+                slide7.addShape(pptx.ShapeType.rect, { x: 3.6, y: 1.8, w: 2.8, h: 1.5, fill: 'FFFFFF', line: { color: 'D1C4E9', width: 2 } });
+                slide7.addText('🚐 Mini Compactors', { x: 3.8, y: 2, w: 2.4, h: 0.4, fontSize: 18, bold: true, color: '410266' });
+                slide7.addText('Vehicle Reg: EE 51750\nNarrow area access\n1.1 CBM specialists', { x: 3.8, y: 2.4, w: 2.4, h: 0.8, fontSize: 11, color: '555555' });
+                slide7.addShape(pptx.ShapeType.rect, { x: 6.7, y: 1.8, w: 2.8, h: 1.5, fill: 'FFFFFF', line: { color: 'D1C4E9', width: 2 } });
+                slide7.addText('🚚 Skip Loaders', { x: 6.9, y: 2, w: 2.4, h: 0.4, fontSize: 18, bold: true, color: '410266' });
+                slide7.addText('Vehicle Reg: I 63951\nLarge bin handling\n10 CBM capacity', { x: 6.9, y: 2.4, w: 2.4, h: 0.8, fontSize: 11, color: '555555' });
+                slide7.addText('Mushrif Park: Reg EE 51750 | Night + Day | Day shift for overflow & urgency', { x: 0.5, y: 3.8, w: 9, h: 0.4, fontSize: 12, color: '333333' });
+                slide7.addText('Al Mamzar Park: Reg O 81089 | Night + Day | Additional day support for events', { x: 0.5, y: 4.2, w: 9, h: 0.4, fontSize: 12, color: '333333' });
+                slide7.addText('Creek Park: Reg W 33741 | Daily Night | Dual bin operation', { x: 0.5, y: 4.6, w: 9, h: 0.4, fontSize: 12, color: '333333' });
+                slide7.addText('Al Safa & Zabeel: Reg EE 51750 & I 63951 | Night + Day (Al Safa)', { x: 0.5, y: 5, w: 9, h: 0.4, fontSize: 12, color: '333333' });
+
+                // Slide 8: Thank You
+                const slide8 = pptx.addSlide();
+                slide8.background = { color: 'F3E5F5' };
+                slide8.addText('Thank You', { x: 1, y: 1.5, w: 8, h: 1, fontSize: 48, bold: true, color: '410266', align: 'center' });
+                slide8.addText('GreenTrack Environment Services', { x: 1, y: 2.5, w: 8, h: 0.5, fontSize: 24, color: '444444', align: 'center' });
+                slide8.addText('Your Trusted Waste Management Partner for DM Parks', { x: 1, y: 3, w: 8, h: 0.5, fontSize: 18, color: '666666', align: 'center' });
+                slide8.addText('Total Collection: 463 Tons | Parks Served: 5 | Period: February 2026 | Operations: 24/7 Night + Day Support', { x: 1, y: 4, w: 8, h: 0.5, fontSize: 16, color: '333333', align: 'center' });
+                slide8.addText('Email: greentrack.environment@al-ghurair.com', { x: 1, y: 4.8, w: 8, h: 0.4, fontSize: 16, color: '410266', align: 'center' });
+                slide8.addText('Phone: 406052595', { x: 1, y: 5.2, w: 8, h: 0.4, fontSize: 16, color: '410266', align: 'center' });
+                slide8.addText('Submitted to Dubai Municipality Parks Department', { x: 1, y: 5.8, w: 8, h: 0.3, fontSize: 12, color: '999999', align: 'center' });
+
+                // Save file
+                pptx.writeFile({ fileName: 'DM_Parks_Waste_Collection_Report_463Tons.pptx' })
+                    .then(() => {
+                        hideLoading();
+                    })
+                    .catch((err) => {
+                        console.error('PPT Error:', err);
+                        hideLoading();
+                        alert('Error generating PPT: ' + err.message);
+                    });
+
+            } catch (error) {
+                console.error('PPT Error:', error);
+                hideLoading();
+                alert('Error generating PPT: ' + error.message);
+            }
+        }
+
+        showSlide(0);
+
+        // Touch support
+        let touchStartX = 0;
+        document.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; });
+        document.addEventListener('touchend', e => {
+            const touchEndX = e.changedTouches[0].screenX;
+            const diff = touchStartX - touchEndX;
+            if (Math.abs(diff) > 50) { 
+                if (diff > 0) changeSlide(1); 
+                else changeSlide(-1); 
+            }
+        });
+    </script>
+</body>
+</html>
